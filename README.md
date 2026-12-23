@@ -1,139 +1,274 @@
 # [Streamlit 대시보드] 실시간 뉴스 토픽 분석 및 주식 차트 분석
+
+네이버 뉴스 최신 기사를 그 자리에서 모아 **자주 다뤄지는 주제를 워드클라우드와 대표 기사 5개로 보여 주고**, 코스피 · 코스닥과 시가총액 상위 3사의 주가를 차트로 보여 주는 웹 대시보드다. 4명이 3일 동안 만들어 Streamlit Cloud에 배포했다.
+
 <a href="https://news-crawling-dashboard.streamlit.app/">
-<img width="485" alt="image" src="https://github.com/user-attachments/assets/e6f58d1e-d677-40ed-bdde-61c13486869f" />
+<img width="485" alt="대시보드 첫 화면" src="https://github.com/user-attachments/assets/e6f58d1e-d677-40ed-bdde-61c13486869f" />
 </a>
-<p><u><em>이미지를 클릭하시면 대시보드로 이동합니다!</em></u></p>
+<p><u><em>이미지를 클릭하면 대시보드로 이동한다</em></u></p>
 
+## 1. 프로젝트 개요
 
-### 프로젝트 기간
-- 2025년 1월 13일 ~ 2025년 1월 15일 (3일)
-
-### 참여자
-- 조정인, 조누리, 김경민, 이진우
- 
-### 프로젝트 소개
 사용자가 네이버 뉴스를 크롤링하여 특정 카테고리의 토픽을 분석하고 이를 워드 클라우드 형태로 시각화하는 동시에 수치형 데이터를 활용한 시각화를 통해 직관적이고 효율적인 데이터 분석 경험을 제공하는 Streamlit 기반 대시보드 애플리케이션을 제작 및 배포
 
-### 폴더 구조
+- **뉴스 토픽 분석**: 6개 분야 중 하나와 토픽 수(1 ~ 5개)를 고르면 최신 기사를 모아 주제를 나눈다
+- **워드클라우드와 관련 기사**: 토픽마다 핵심 단어 그림과 관련도가 높은 기사 5개의 제목 · 본문을 보여 준다
+- **지수 차트**: 코스피와 코스닥을 축이 둘인 차트 하나에 겹쳐 비교한다
+- **종목 차트**: 삼성전자 · SK 하이닉스 · LG 에너지솔루션의 주가와 월별 수익률을 보여 준다
+
+| 항목 | 내용 |
+|---|---|
+| 프로젝트 기간 | 2025년 1월 13일 ~ 2025년 1월 15일 (3일). 배포와 오류 수정은 그 뒤에도 이어졌다 |
+| 참여자 | 조정인, 조누리, 김경민, 이진우 |
+
+**이진우의 역할**
+- 프로젝트 기획 및 팀원 업무 분담
+- 실시간 뉴스 크롤링 및 news_crawling 페이지 제작
+
+파일별로 누가 만들었는지는 커밋 이력으로 확인되는 것만 적었다.
+
+| GitHub 아이디 | 주로 만든 것 (커밋 이력 기준) |
+|---|---|
+| `ev1025` (이진우) | 뉴스 크롤러(`crawler.py`), 토픽 분석과 워드클라우드(`lda_wc_maker.py`), 뉴스 화면, 불용어 목록, 배포 경로 오류 수정, README |
+| `Nnnnuri` | 화면 전환(`app.py`), 주식 화면(`stock.py`)과 홈 화면의 뼈대, 지수 · 3사 주가 CSV |
+| `min-n1` | 주식 화면 수정, 인기 종목 CSV, 홈 화면 이미지 |
+| `ji4866` | README |
+
+<br>
+
+## 2. 시스템 아키텍처 및 파이프라인
+
+뉴스는 버튼을 누를 때마다 새로 모으고, 주식은 저장해 둔 CSV를 읽는다. 두 화면은 서로 독립이다.
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
+flowchart TD
+    A["화면 선택<br/>home / news_crawling / stock"]
+    B["네이버 뉴스 목록 2쪽 요청<br/>기사 주소 수집"]
+    C["기사별 제목 · 본문 추출"]
+    D["한글 단어 분리 · 불용어 제거"]
+    E["LDA 토픽 모델<br/>기사들을 주제별로 나눔"]
+    F["워드클라우드 + 관련 기사 5개"]
+    G["CSV 4개<br/>인기 종목, 코스피, 코스닥, 3사 주가"]
+    H["숫자 · 날짜 변환, 월별 집계"]
+    I["Candlestick · 선 차트, 표"]
+    A -- "분야 · 토픽 수 선택" --> B --> C --> D --> E --> F
+    A --> G --> H --> I
 ```
-📁News_Crawling_Dashboard
- ├─ .DS_Store
- ├─ .gitignore
- ├─ README.md
- ├─ requirements.txt
- └─ 📁Project
-     ├─ app.py
-     ├─ home.py
-     ├─ news_crawling.py
-     ├─ stock.py
-     ├─ 📁csv
-     │   ├─ kosdaq.csv
-     │   ├─ kospi.csv
-     │   ├─ merged.csv
-     │   ├─ pop_stock.csv
-     │   └─ sample1.csv
-     │      
-     ├─ 📁Fonts
-     │   └─ NanumGothicBold.ttf
-     │      
-     ├─ 📁images
-     │    ├─ nnews.png
-     │    ├─ stock_img.jpg
-     │    └─ jamie-street-Zqy-x7K5Qcg-unsplash.jpg
-     │      
-     ├─ 📁modules
-     │    ├─ crawler.py
-     │    └─ lda_wc_maker.py
-     │ 
-     └─ 📁text
-          └─ stopwords.txt
+
+| 구성 요소 | 파일 | 역할 |
+|---|---|---|
+| 화면 전환 | `Project/app.py` | 왼쪽 메뉴 버튼으로 화면 모듈을 바꿔 불러온다 |
+| 뉴스 화면 | `Project/news_crawling.py` | 분야 · 토픽 수 입력, 결과 표시 |
+| 크롤러 | `Project/modules/crawler.py` | 기사 주소와 제목 · 본문 수집 |
+| 토픽 분석 | `Project/modules/lda_wc_maker.py` | 전처리, LDA 학습, 워드클라우드, 기사 고르기 |
+| 주식 화면 | `Project/stock.py` | 인기 종목, 지수, 3사 차트 |
+
+```
+News_Crawling_Dashboard/
+├─ .devcontainer/
+│  └─ devcontainer.json        # 클라우드 개발 환경 설정 (Python 3.11)
+├─ README.md
+├─ requirements.txt            # 의존성
+└─ Project/
+   ├─ app.py                   # 실행 파일
+   ├─ home.py                  # 홈 화면 (데이터 · 기술 소개)
+   ├─ news_crawling.py         # 뉴스 화면
+   ├─ stock.py                 # 주식 화면
+   ├─ modules/
+   │  ├─ crawler.py            # 네이버 뉴스 크롤러
+   │  └─ lda_wc_maker.py       # LDA, 워드클라우드
+   ├─ csv/
+   │  ├─ kospi.csv             # 코스피 지수
+   │  ├─ kosdaq.csv            # 코스닥 지수
+   │  ├─ merged.csv            # 3사 주가
+   │  ├─ pop_stock.csv         # 인기 종목 30개
+   │  └─ sample1.csv           # 연습용 (쓰지 않음)
+   ├─ text/
+   │  └─ stopwords.txt         # 불용어 목록
+   ├─ Fonts/
+   │  └─ NanumGothicBold.ttf   # 워드클라우드 한글 글꼴
+   └─ images/                  # 화면에 쓰는 그림
 ```
 
 <br>
 
-## 기술 스택
-- 데이터 분석 : pandas, nltk, genism(LDA), BeautifulSoup, requests
-- 데이터 시각화 : WordCloud, Matplotlib, Plotly, seaborn, Streamlit
+## 3. 기술 스택
+
+**Data & Analysis**
+- **수집**: requests, BeautifulSoup 4.12.2
+- **토픽 분석**: gensim 4.3.3 (LDA), nltk 3.9.1 (`RegexpTokenizer`)
+- **데이터 처리**: pandas
+- **시각화**: WordCloud 1.9.4, Matplotlib, Plotly 5.24.1
+
+**App & Infra**
+- **화면**: Streamlit
+- **배포**: Streamlit Cloud
+- **형상 관리**: `*.pyc`는 추적하지 않는다 (그 전에 올라간 파일 2개는 남아 있다)
+
+버전은 `requirements.txt`에 적힌 것만 옮겼다.
 
 <br>
 
-## 데이터 소개
-#### [1. 네이버 뉴스](https://news.naver.com/section/100)
-- 네이버 뉴스의 실시간 데이터를 크롤링하도록 설정
-#### [2. 코스피, 코스닥 지수](https://kr.investing.com/indices/kospi-historical-data)
-- 최근 1년(2024-01-14 ~ 2025-01-14)간의 코스피, 코스닥 지수 데이터(csv)
-- columns : 날짜, 종가, 시가, 고가, 저가, 거래량, 변동량
-#### [3. 네이버페이 증권](https://m.stock.naver.com/domestic/capitalization/KOSPI)
-- 시가총액 Top3 기업 ([삼성 전자](https://m.stock.naver.com/fchart/domestic/stock/005930),
-[SK 하이닉스](https://m.stock.naver.com/fchart/domestic/stock/000660), 
-[LG 에너지솔루션](https://m.stock.naver.com/fchart/domestic/stock/373220))의 주가 크롤링 데이터(json)
-- columns : localDate, openPrice, closePrice, highPrice, lowPrice, accumulatedTradingVolume, foreignRetentionRate
+## 4. 데이터 전처리 및 모델링
+
+### 4.1 데이터 소스
+
+| 데이터 | 내용 | 규모와 기간 | 갱신 |
+|---|---|---|---|
+| [네이버 뉴스](https://news.naver.com/section/100) | `정치`, `경제`, `사회`, `생활/문화`, `IT/과학`, `세계` 최신 기사 | 분야별 목록 2쪽 (기사 수는 기록 없음) | 누를 때마다 |
+| [코스피](https://kr.investing.com/indices/kospi-historical-data), 코스닥 지수 | 날짜, 종가, 시가, 고가, 저가, 거래량, 변동 % | 코스피 489일, 코스닥 488일 (2023-01-16 ~ 2025-01-14) | 고정 |
+| [네이버페이 증권](https://m.stock.naver.com/domestic/capitalization/KOSPI) 3사 주가 | Company, localDate, openPrice, closePrice, highPrice, lowPrice | 회사마다 507행 (2022-12-19 ~ 2025-01-13) | 고정 |
+| 인기 종목 | 순위, 종목명, 검색비율, 현재가, 등락률, 거래량, PER, ROE 등 | 30종목 (2025-01-14 기준) | 고정 |
+
+3사는 시가총액 Top3 기업([삼성 전자](https://m.stock.naver.com/fchart/domestic/stock/005930), [SK 하이닉스](https://m.stock.naver.com/fchart/domestic/stock/000660), [LG 에너지솔루션](https://m.stock.naver.com/fchart/domestic/stock/373220))이다. 주가를 JSON으로 받아 표로 합친 코드는 저장소에 없고 결과 CSV만 있다.
+
+### 4.2 전처리
+
+| 처리 | 내용 |
+|---|---|
+| 뉴스 본문 정리 | 강조 글(`em`)과 표 칸(`td`)을 지우고 끝의 빈칸을 줄인다 |
+| 단어 분리 | 정규식 `[가-힣]+`로 이어진 한글만 뽑는다 |
+| 불용어 처리 | `stopwords.txt`의 1,552개(중복 제외)와 한 글자 단어를 뺀다 |
+| 지수 데이터 | 코스피 종가 · 시가 · 고가 · 저가의 쉼표를 떼고 float 타입으로 변환 |
+| 날짜 | 주식 데이터의 날짜변수를 datetime 타입으로 변환 |
+| 월별 수익률 | 달마다 첫 시가와 마지막 종가를 뽑아 비율을 구한다 |
+
+삼성전자 2024년 12월의 월별 수익률이 나오는 과정이다 (`merged.csv`).
+
+```
+[변환 전] 하루 한 줄
+  Samsung, 2024-12-02, 시가 54300, 종가 53600, 고가 54400, 저가 53100   <- 12월의 첫 줄
+  Samsung, 2024-12-30, 시가 53300, 종가 53200, 고가 54000, 저가 53100   <- 12월의 마지막 줄
+
+[계산] (마지막 종가 - 첫 시가) / 첫 시가 × 100
+  (53200 - 54300) / 54300 × 100 = -2.03%
+
+[변환 후] 한 달 한 줄
+  2024-12, 시가 54300, 종가 53200, 수익률 -2.03%
+```
+
+### 4.3 작동 근거
+
+| 장치 | 동작 | 이유 |
+|---|---|---|
+| 다음 쪽 커서 | 목록 응답에 든 `data-cursor` 값을 받아 다음 쪽을 요청한다 | 네이버 뉴스 목록은 이 값이 있어야 다음 기사가 나온다 (코드 주석) |
+| 목록 2쪽 | 최신 기사 일부만 모은다 | 값의 근거는 기록이 없다. 화면에는 약 2분 걸린다고 안내한다 |
+| LDA (잠재 디리클레 할당) | 함께 나오는 단어를 묶어 주제를 찾는다. 정답 라벨이 필요 없다 | 정답이 없어도 되므로 누를 때마다 새로 모은 기사에 바로 쓸 수 있다 |
+| 토픽 수 1 ~ 5개 | 사용자가 고른다 | 기록 없음 |
+| 반복 80회, 난수 고정 42 | 같은 기사를 80번 훑어 학습한다 | 난수를 고정해 같은 기사에는 같은 결과가 나온다. 80의 근거는 기록이 없다 |
+| 관련 기사 고르기 | 기사마다 비중이 가장 큰 토픽에 넣고, 비중 순으로 5개를 보여 준다 | 토픽과 가장 가까운 기사를 그림 아래에 함께 보여 준다 |
+| 이중 축 차트 | 코스피는 왼쪽, 코스닥은 오른쪽 축에 그린다 | 지수의 크기가 달라(종가 2,499와 718) 한 축에 두면 비교가 안 된다 |
 
 <br>
 
-## 데이터 전처리
-- 주식 데이터의 날짜변수를 datetime 타입으로 변환
-- 종가변수를 float타입으로 변환
-- 시가 총액 Top3기업의 json파일을 데이터프레임 형태로 변환
+## 5. 성능 평가
 
-<br>
+정량 평가는 하지 않았다. 화면이 의도대로 나오는지와, 저장된 데이터가 무엇을 말하는지를 정리한다.
 
-## 주요 작업
-### 1. 네이버 뉴스 크롤링 및 토픽 모델링
-- 사용자가 `정치`, `경제`, `사회`, `생활/문화`, `IT/과학`, `세계` 카테고리 중 하나를 선택하면 해당 카테고리의 최신 기사를 BeautifulSoup로 크롤링
-- 불용어 처리 : `RegexpTokenizer`를 사용하여 토큰화 및 stopwords.txt파일을 이용한 불용어 처리
-- genism의 `LDA 모델`을 활용하여 토픽 모델링을 수행
-- 토픽 모델링 결과를 `wordcloud`로 시각화
+### 5.1 지표와 측정 상태
 
-### 2. 수치형 데이터 시각화
-- 삼성전자, SK 하이닉스, LG 에너지 솔루션의 최신 1년의 주식 데이터를 크롤링하여 시각화를 진행하고 유의미한 정보 제공
-- 코스피/코스닥 지수 데이터를 사용하여 시각화를 진행하고 유의미한 정보 제공
-- 시각화 자료로 3사의 `종가 데이터 비교` 및 `최신 주가 데이터의 변동`을 확인할 수 있음
+| 지표 | 의미 | 상태 |
+|---|---|---|
+| 토픽 일관성 (coherence) | 한 토픽의 단어들이 실제로 함께 쓰이는 정도 | 미측정 |
+| 기사 분류 일치율 | 토픽에 묶인 기사가 사람이 보기에도 같은 주제인 비율 | 미측정 |
+| 수집 성공률 | 요청한 기사 중 제목 · 본문을 얻은 비율 | 미측정 |
+| 응답 시간 | 분석 시작부터 결과까지 걸린 시간 | 화면 안내 문구로 약 2분, 측정 기록 없음 |
 
-### 3. Streamlit 대시보드
-- 사용자 친화적인 인터페이스 제공
-- Candlestick Chart와 line plot을 통한 데이터 시각화
-- Candlestick Chart로 날짜를 조절하여 `원하는 기간`동안의 `데이터 확인 가능`
+### 5.2 뉴스 크롤링 화면
 
-<br>
+- select box로 `정치`, `경제`, `사회`, `생활/문화`, `IT/과학`, `세계` 카테고리 중 하나와 토픽 개수 선택
+- 선택된 카테고리의 실시간 뉴스 크롤링 데이터를 활용하여 WordCloud 시각화 자료 생성
+  -> 각 카테고리 별로 자주 언급되는 단어를 확인할 수 있음
 
-## [Streamlit](https://ev1025-news-crawling-dashboard-projectapp-ek6pew.streamlit.app/)
+<img width="485" alt="뉴스 분야와 토픽 수를 고르는 화면" src="https://github.com/user-attachments/assets/540cbf47-c502-4a1b-b6cb-1bd571118b40" />
 
-### 1) 홈 화면
-- 사이드 바로 페이지 선택 가능
-  
-<img width="485" alt="image" src="https://github.com/user-attachments/assets/21e2b4fb-6302-4a6b-b857-004c8c5782eb" >
+- 각 토픽별 관련성 높은 뉴스 5개를 선별해서 출력
 
-<br>
-<br>
+<img width="485" alt="정치 분야 워드클라우드와 관련 기사 5개" src="https://github.com/user-attachments/assets/6593afc2-edb8-4cbc-95b7-6c4abd00bbc0" />
 
-  
-### 2) 뉴스 크롤링 화면
-   - select box로 `정치`, `경제`, `사회`, `생활/문화`, `IT/과학`, `세계` 카테고리 중 하나와 토픽 개수 선택
-   - 선택된 카테고리의 실시간 뉴스 크롤링 데이터를 활용하여 WordCloud 시각화 자료 생성   
-     -> 각 카테고리 별로 자주 언급되는 단어를 확인할 수 있음
+- 정치 분야 예시에서 큰 단어(국민의힘, 민주당, 내란)와 관련 기사 제목이 같은 사안을 가리킨다
+- "국민의힘", "국민의힘이", "국민의힘은"이 따로 나온다. 조사를 떼지 않아 한 단어의 비중이 나뉜 것이다 (7장)
 
-     <img width="485" alt="image" src="https://github.com/user-attachments/assets/540cbf47-c502-4a1b-b6cb-1bd571118b40" />
+### 5.3 주식 화면
 
-   - 각 토픽별 관련성 높은 뉴스 5개를 선별해서 출력   
-     
-     <img width="485" alt="image" src="https://github.com/user-attachments/assets/6593afc2-edb8-4cbc-95b7-6c4abd00bbc0" />
-
-<br>
-
-### 3) 수치 데이터 시각화 화면
-**주식 & # 차트**   
-- 라디오 버튼으로 3사 중 하나를 선택하여 종가 데이터의 Candlestick Chart와 line plot을 선택하여 볼 수 있음(시작/종료 날짜 선택 가능)
-- 3사의 데이터 프레임 내용(종가/시가/고가/저가 등) 확인 가능
-- 수익률 탭에서 시가와 종가의 차이를 데이터 프레임 형태로 확인할 수 있음
--> 3사의 종가 데이터 비교 및 최신 주가 데이터의 변동을 확인할 수 있음
-
-<img width="539" alt="image" src="https://github.com/user-attachments/assets/67cfe0f5-0121-496b-a849-a1d9b0271b12" />
-
-**코스피 / 코스닥 지수 차트**   
-- 라디오 버튼으로 코스피/코스닥 지수 데이터 Candlestick Chart와 line plot을 선택하여 볼 수 있음
+**코스피 / 코스닥 지수 차트**
+- select box로 Candlestick Chart와 line plot을 선택하여 볼 수 있음
 - 코스피 지수와 코스닥 지수 비교 가능
 - Candlestick Chart로 날짜를 조절하여 원하는 기간동안의 데이터만 확인 가능
-  
-![newplot](https://github.com/user-attachments/assets/8814d0db-fc64-4340-90b9-96f352550ed9)
 
+![코스피와 코스닥을 겹쳐 그린 차트](https://github.com/user-attachments/assets/8814d0db-fc64-4340-90b9-96f352550ed9)
+
+**주식 & 수익률 차트**
+- select box로 3사 중 하나를, 라디오 버튼으로 Candlestick Chart와 line plot을 선택하여 볼 수 있음(시작/종료 날짜 선택 가능)
+- 3사의 데이터 프레임 내용(종가/시가/고가/저가) 확인 가능
+- 수익률 탭에서 월별 시가와 종가, 수익률을 데이터 프레임 형태로 확인할 수 있음
+
+<img width="539" alt="삼성전자 월별 Candlestick 차트" src="https://github.com/user-attachments/assets/67cfe0f5-0121-496b-a849-a1d9b0271b12" />
+
+저장된 CSV의 첫날과 마지막 날 종가를 견주면 다음과 같다 (이 문서를 쓰면서 계산).
+
+| 대상 | 첫날 종가 | 마지막 날 종가 | 변화 | 종가가 가장 높았던 날 |
+|---|---|---|---|---|
+| 코스피 | 2,399.86 | 2,499.16 | +4.1% | 2024-07-11 (2,891.35) |
+| 코스닥 | 716.89 | 717.69 | +0.1% | 2023-07-25 (939.96) |
+| 삼성전자 | 59,500원 | 54,100원 | -9.1% | 2024-07-09 (87,800원) |
+| SK 하이닉스 | 79,000원 | 194,300원 | **+145.9%** | 2024-07-11 (241,000원) |
+| LG 에너지솔루션 | 482,000원 | 347,500원 | -27.9% | 2023-06-12 (612,000원) |
+
+지수는 약 2년 동안 제자리에 가까웠지만, 시가총액 상위 3사는 서로 크게 갈렸다.
+
+### 5.4 홈 화면
+
+사이드 바로 페이지를 선택하고, 데이터와 전처리 과정을 읽는 화면이다.
+
+<img width="485" alt="홈 화면" src="https://github.com/user-attachments/assets/21e2b4fb-6302-4a6b-b857-004c8c5782eb" >
+
+<br>
+
+## 6. 설치 및 실행 방법
+
+배포된 화면은 [Streamlit](https://news-crawling-dashboard.streamlit.app/)에서 볼 수 있다. 2026-12-24에 열어 보니 오래 쓰지 않아 잠든 상태였다. 화면의 "Yes, get this app back up!" 버튼으로 깨울 수 있다고 안내하지만, 깨워서 확인하지는 않았다.
+
+```bash
+# 1. 받기
+git clone https://github.com/ev1025/News_Crawling_Dashboard.git
+cd News_Crawling_Dashboard
+
+# 2. 설치 (streamlit 은 requirements.txt 에 없어 따로 설치한다. Python 3.11)
+pip install -r requirements.txt
+pip install streamlit
+
+# 3. 실행 후 http://localhost:8501 접속
+streamlit run Project/app.py
+```
+
+- 뉴스 화면은 인터넷 연결이 필요하고, 주식 화면은 저장된 CSV만으로 돈다
+- API 키나 데이터 내려받기는 필요 없다
+- 설정 파일에 맞춰 적은 명령으로, 이 문서를 정리하면서 다시 실행하지는 않았다
+
+<br>
+
+## 7. 한계점 및 추후 개선 과제
+
+**한계점**
+- **조사를 떼지 않는다**: 형태소 분석 없이 띄어쓰기 단위로 단어를 나눠, "민주당은"과 "민주당이"를 다른 단어로 센다
+- **관련 기사가 5개보다 적으면 멈춘다**: 토픽에 묶인 기사가 5개 미만이면 화면에서 오류가 난다. 토픽 수를 늘릴수록 생기기 쉽다
+- **사진 있는 기사만 모은다**: 목록에서 썸네일 링크만 읽어, 사진이 없는 기사는 빠진다
+- **사진 설명이 남는다**: 사진 설명을 지우는 줄의 선택자가 잘못돼 아무것도 지우지 않는다. `em` 태그로 된 설명만 지워진다
+- **사이트가 바뀌면 멈춘다**: 네이버 뉴스의 화면 구조와 클래스 이름에 기대고 있고, 제목이나 본문이 없는 기사를 만났을 때의 처리가 없다
+- **수집량이 불분명하다**: 코드 설명에는 180개라고 적혀 있지만 실제로는 목록 2쪽만 모은다
+- **목록 한 쪽을 건너뛸 수 있다**: 둘째 요청에 바로 다음 쪽이 아니라 한 칸 뒤의 커서(`next_list[1]`)를 넣는다. 코드대로라면 첫 쪽과 셋째 쪽을 모으게 되는데, 실행해서 확인하지는 않았다
+- **주식 데이터가 멈춰 있다**: 2025년 1월에 받은 CSV라 새 시세가 들어오지 않는다. 받는 코드도 저장소에 없다
+- **CSV에 흠이 있다**: 3사 모두 2024-01-02가 두 번 들어 있다. 월별 수익률에는 영향이 없다. 코스피에는 2024-05-01에 전날과 똑같은 값이 한 줄 더 있다
+- **토픽 품질을 재지 않았다**: 토픽 수와 반복 횟수가 알맞은지 확인하지 않았다
+
+**추후 개선 과제**
+- 한국어 형태소 분석기로 명사만 뽑아 같은 단어를 하나로 모은다
+- 보여 줄 기사 수를 실제 묶인 수에 맞추고, 빠진 제목 · 본문은 건너뛴다
+- 사진 없는 기사까지 모으고, 사진 설명 선택자를 고친 뒤 수집 건수를 화면에 표시한다
+- 토픽 일관성을 재서 토픽 수를 추천한다
+- 주가 수집 코드를 더해 날짜마다 새로 받고, 중복 행을 지운다
+- `streamlit`을 `requirements.txt`에 넣고 버전을 고정한다
+
+<br>
